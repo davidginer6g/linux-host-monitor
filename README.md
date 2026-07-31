@@ -4,7 +4,7 @@ An enterprise-grade, lightweight infrastructure monitoring engine built natively
 
 ---
 
-## 🏛️ System Architecture & Data Flow
+## System Architecture & Data Flow
 
 ```text
 [ Linux Kernel / Host Metrics ]
@@ -28,7 +28,7 @@ Architectural Decisions & Trade-Offs
 
     Resilient Alerting System: Implemented alerting with automatic fallback mechanisms to prevent cascading failures if target endpoints or network interfaces experience transient downtime.
 
-📂 Project Directory Structure
+# Project Directory Structure
 .
 ├── database/
 │   └── init.sql         # Idempotent PostgreSQL DDL schema & table definitions
@@ -44,7 +44,7 @@ Architectural Decisions & Trade-Offs
     ├── sysmon.service   # Systemd process service unit specification
     └── sysmon.timer     # Precision systemd event scheduler
 
-⚡ Core Technical Capabilities
+# Core Technical Capabilities
 
     High-Precision Telemetry: Collects CPU load averages, RAM allocation, and mount-point disk saturation.
 
@@ -54,33 +54,33 @@ Architectural Decisions & Trade-Offs
 
     Declarative Service Lifecycle: Fully managed by systemd for high availability, automatic process recovery, and centralized journal logging.
 
-🛠️ Quickstart & Deployment Guide
+## Quickstart & Deployment Guide
 1. Database Provisioning
 
 Initialize the database role and schema isolation layer:
 
-sudo -u postgres psql -f database/init.sql
+    sudo -u postgres psql -f database/init.sql
 
 2. Environment Setup & Permissions
 
-Ensure proper execution bits are assigned:
+    Ensure proper execution bits are assigned:
 
-chmod +x scripts/monitor.sh
+    chmod +x scripts/monitor.sh
 
 3. Production Systemd Service Activation
 
 Link the declarative unit files to the system configuration path and enable the daemon:
 
 # Provision unit files
-sudo cp systemd/sysmon.service systemd/sysmon.timer /etc/systemd/system/
+    sudo cp systemd/sysmon.service systemd/sysmon.timer /etc/systemd/system/
 
 # Reload systemd manager state
-sudo systemctl daemon-reload
+    sudo systemctl daemon-reload
 
 # Enable & start timer trigger
-sudo systemctl enable --now sysmon.timer
+    sudo systemctl enable --now sysmon.timer
 
-📈 Operations, Inspection & Troubleshooting
+## Operations, Inspection & Troubleshooting
 
     Verify Systemd Timer Queue:
 
@@ -94,4 +94,3 @@ sudo systemctl enable --now sysmon.timer
 
     PGPASSWORD='REDACTED_ROTATED_PASSWORD' psql -h localhost -U sysmon_user -d sysmon_db -c "SELECT recorded_at, cpu_usage, ram_usage, disk_usage FROM system_metrics ORDER BY recorded_at DESC LIMIT 5;"
 
-    
