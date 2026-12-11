@@ -1,0 +1,43 @@
+[Unit]
+Description=Linux host monitor: store CPU/memory/disk usage and send alerts
+Documentation=https://github.com/davidginer6g/linux-host-monitor
+# Telegram needs the network; PostgreSQL may run on this same host.
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/linux-host-monitor/monitor.env
+ExecStart=/opt/linux-host-monitor/scripts/monitor.sh
+
+# Run as a throwaway user allocated by systemd for each run.
+DynamicUser=yes
+# Creates /var/lib/linux-host-monitor (alert state) owned by that user and
+# exports its path as $STATE_DIRECTORY.
+StateDirectory=linux-host-monitor
+
+# Sandboxing: the script only reads /proc and talks to PostgreSQL and
+# Telegram over the network. Check the result with:
+#   systemd-analyze security linux-host-monitor.service
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077

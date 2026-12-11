@@ -1,0 +1,12 @@
+[Unit]
+Description=Run linux-host-monitor every minute
+
+[Timer]
+# First run 1 minute after boot, then 1 minute after each run finishes.
+OnBootSec=1min
+OnUnitActiveSec=1min
+# Allow systemd to group wake-ups within 5 s to save power.
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
