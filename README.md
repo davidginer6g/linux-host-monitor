@@ -59,7 +59,9 @@ Architectural Decisions & Trade-Offs
 
 Initialize the database role and schema isolation layer:
 
-    sudo -u postgres psql -f database/init.sql
+    cp scripts/.env.example scripts/.env   # then set DB_PASSWORD and the Telegram values
+    set -a; . scripts/.env; set +a
+    sudo -u postgres psql -v db_password="$DB_PASSWORD" < database/init.sql
 
 2. Environment Setup & Permissions
 
@@ -92,5 +94,5 @@ Link the declarative unit files to the system configuration path and enable the 
 
     Query Telemetry Database Records:
 
-    PGPASSWORD='REDACTED_ROTATED_PASSWORD' psql -h localhost -U sysmon_user -d sysmon_db -c "SELECT recorded_at, cpu_usage, ram_usage, disk_usage FROM system_metrics ORDER BY recorded_at DESC LIMIT 5;"
+    set -a; . scripts/.env; set +a; PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -c "SELECT recorded_at, cpu_usage, ram_usage, disk_usage FROM system_metrics ORDER BY recorded_at DESC LIMIT 5;"
 

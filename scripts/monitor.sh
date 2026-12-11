@@ -17,11 +17,12 @@ CPU_THRESHOLD=80.0
 RAM_THRESHOLD=80.0
 DISK_THRESHOLD=80.0
 
-# Database Credentials
-DB_NAME="sysmon_db"
-DB_USER="sysmon_user"
-PGPASSWORD="REDACTED_ROTATED_PASSWORD"
-export PGPASSWORD
+# Database connection (values come from .env; see .env.example)
+DB_HOST="${DB_HOST:-localhost}"
+DB_NAME="${DB_NAME:-sysmon_db}"
+DB_USER="${DB_USER:-sysmon_user}"
+: "${DB_PASSWORD:?DB_PASSWORD is not set in $SCRIPT_DIR/.env (see .env.example)}"
+export PGPASSWORD="$DB_PASSWORD"
 
 # 2. Gather System Metrics
 # CPU Usage (%)
@@ -54,7 +55,7 @@ if (( $(echo "$DISK_USAGE > $DISK_THRESHOLD" | bc -l) )); then
 fi
 
 # 3. Insert Metrics into PostgreSQL
-psql -h localhost -U "$DB_USER" -d "$DB_NAME" -c \
+psql -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -c \
 "INSERT INTO system_metrics (cpu_usage_pct, ram_usage_pct, disk_usage_pct, status) \
  VALUES ($CPU_USAGE, $RAM_USAGE, $DISK_USAGE, '$STATUS');" > /dev/null 2>&1
 
@@ -62,7 +63,7 @@ psql -h localhost -U "$DB_USER" -d "$DB_NAME" -c \
 if [ ${#ALERTS[@]} -gt 0 ]; then
     for ALERT_MSG in "${ALERTS[@]}"; do
         # Log alert to database
-        psql -h localhost -U "$DB_USER" -d "$DB_NAME" -c \
+        psql -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -c \
         "INSERT INTO alerts_log (metric_name, metric_value, message) \
          VALUES ('RESOURCE_EXCEEDED', 80.0, '$ALERT_MSG');" > /dev/null 2>&1
 

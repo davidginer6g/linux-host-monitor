@@ -1,15 +1,15 @@
 -- ==========================================
 -- SysMon DevOps Lab - Database Schema
 -- ==========================================
+-- Usage (the password is passed in, never stored in this file):
+--   psql -v db_password="$DB_PASSWORD" < database/init.sql
+
+-- Abort on the first error (e.g. db_password not provided)
+\set ON_ERROR_STOP on
 
 -- 1. Create Application User if it does not exist
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'sysmon_user') THEN
-        CREATE USER sysmon_user WITH ENCRYPTED PASSWORD 'REDACTED_ROTATED_PASSWORD';
-    END IF;
-END
-$$;
+SELECT format('CREATE ROLE sysmon_user LOGIN PASSWORD %L', :'db_password')
+WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'sysmon_user')\gexec
 
 -- 2. Create Application Database if it does not exist
 SELECT 'CREATE DATABASE sysmon_db'
