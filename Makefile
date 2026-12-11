@@ -20,7 +20,8 @@ GITLEAKS_IMAGE   := zricethezav/gitleaks:v8.30.1
 ACTIONLINT_IMAGE := rhysd/actionlint:1.7.12
 TEST_IMAGE       := linux-host-monitor:test
 
-SHELL_FILES := $(shell git ls-files '*.sh' '*.bats')
+# "=" (not ":=") defers running git until a target actually needs the list.
+SHELL_FILES = $(shell git ls-files '*.sh' '*.bats')
 
 .PHONY: help
 help: ## Show this help
