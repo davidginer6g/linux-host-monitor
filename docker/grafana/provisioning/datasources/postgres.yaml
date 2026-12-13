@@ -1,0 +1,18 @@
+# Grafana reads this at startup ("provisioning"), so the data source exists
+# without clicking through the UI. ${VAR} is replaced from the environment.
+apiVersion: 1
+
+datasources:
+  - name: host-monitor
+    uid: host-monitor-pg
+    type: grafana-postgresql-datasource
+    url: db:5432
+    user: grafana_ro
+    isDefault: true
+    jsonData:
+      database: host_monitor
+      sslmode: disable # traffic never leaves the Docker network
+      postgresVersion: 1700
+      timescaledb: false
+    secureJsonData:
+      password: ${GRAFANA_DB_PASSWORD}

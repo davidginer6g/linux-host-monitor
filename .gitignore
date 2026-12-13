@@ -1,3 +1,16 @@
-scripts/.env
+# Secrets: real values live only on your machine. Commit .env.example instead.
+.env
+.env.*
+!.env.example
+
+# Generated at runtime
 *.log
-docs/*.log
+
+# Backups and database dumps
+*.dump
+*.sql.gz
+*.bak
+
+# Personal notes, kept local only
+LEARN.md
+CLAUDE.md

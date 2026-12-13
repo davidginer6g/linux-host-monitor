@@ -1,0 +1,81 @@
+# Local demo: PostgreSQL + monitor + fake Telegram + Grafana.
+#   cp .env.example .env && make demo
+# Ports are bound to 127.0.0.1 only: reachable from this machine, not the LAN.
+
+name: linux-host-monitor
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD in .env}
+      POSTGRES_DB: host_monitor
+      MONITOR_DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?set GRAFANA_DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./sql:/sql:ro
+      - ./docker/initdb.sh:/docker-entrypoint-initdb.d/initdb.sh:ro
+    ports:
+      - "127.0.0.1:${DB_PUBLISH_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "host_monitor"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  monitor:
+    build:
+      context: .
+      target: runtime
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD}
+      CPU_THRESHOLD: ${CPU_THRESHOLD:-80}
+      MEM_THRESHOLD: ${MEM_THRESHOLD:-80}
+      DISK_THRESHOLD: ${DISK_THRESHOLD:-80}
+      ALERT_COOLDOWN_MINUTES: ${ALERT_COOLDOWN_MINUTES:-30}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      INTERVAL_SECONDS: ${INTERVAL_SECONDS:-60}
+      HOST_LABEL: ${HOST_LABEL:-demo-host}
+      # Defaults point at the fake Telegram; set both in .env to use a real bot.
+      TELEGRAM_API_URL: ${TELEGRAM_API_URL:-http://telegram-mock:8080}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-demo-token}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-1}
+    volumes:
+      - monitor-state:/var/lib/linux-host-monitor
+    depends_on:
+      db:
+        condition: service_healthy
+      telegram-mock:
+        condition: service_started
+
+  telegram-mock:
+    image: python:3.13-alpine
+    command: ["python", "/app/telegram_mock.py"]
+    volumes:
+      - ./docker/telegram_mock.py:/app/telegram_mock.py:ro
+    ports:
+      - "127.0.0.1:${TELEGRAM_MOCK_PORT:-8081}:8080"
+
+  grafana:
+    image: grafana/grafana-oss:13.0.2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/host-monitor.json
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  monitor-state:
+  grafana-data:
